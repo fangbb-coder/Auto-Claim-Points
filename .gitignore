@@ -1,0 +1,13 @@
+# 运行期产物与本机凭据：不要提交
+logs/
+*.log
+*_token.json
+cookies.json
+sessions.json
+__pycache__/
+*.pyc
+.venv/
+
+# 编辑器
+.vscode/
+.idea/

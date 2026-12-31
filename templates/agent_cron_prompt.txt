@@ -1,0 +1,39 @@
+# 供 Agent 定时任务使用的 prompt 模板
+#
+# 用法：填进任意 Agent 的定时任务（例如每天 09:05，cron 表达式 5 9 * * *），
+# 并把 <SKILL_DIR> 换成仓库实际所在目录。
+
+---
+今天是 <date>。执行 AI 工具每日签到（MiniMax Code、TRAE CN、WorkBuddy、Qoder CN、
+WPS Comate、WPS 灵犀、Loomy），为每个产品各领一次每日积分。
+
+**执行（无头脚本，不要用电脑操控——定时任务会话里不可用 GUI 操控）：**
+~~~bash
+cd <SKILL_DIR>
+python scripts/checkin.py
+~~~
+输出形如：
+    [OK ] TRAE CN        exit=0  今日已签到（credits=50 extra=100）
+    [ERR] Loomy          exit=1  会话不可用（HTTP 401）
+逐个产品看 exit 码即可。若某产品 exit≠0，再单独重跑
+（python scripts/checkin.py --only <key>）；日志在 logs/<key>.log。
+
+**各产品要点（诊断失败时用）：**
+- 登录状态由脚本自动从本机客户端读取，无需任何手工准备；取不到时 → 建议
+  「打开一次对应客户端并确认已登录，然后重跑」
+- MiniMax Code: 桌面端没打开过会导致会话过期，打开一次即可续期；
+  报「取不到请求签名常量」时打开一次桌面端或设置 MCODE_SIGN_SECRET
+- TRAE CN: 客户端未运行时脚本会尝试启动一次；返回 9074 时真实原因是设备号未就绪
+- WorkBuddy: 客户端没运行时会取不到会话，打开一次即可
+- Qoder CN: 活动 ID 每天变，脚本按特征动态挑选；找不到活动时把 --only qoder 的输出贴出来
+- WPS Comate: 当日任务没放出时会提示未开放，当天稍晚重跑即可
+- WPS 灵犀: 与 WPS Comate 使用同一个账号的登录状态
+- Loomy: 返回 FREE_REWARD_VERIFICATION_REQUIRED 时，需在 Loomy 主窗口手动完成一次安全验证
+
+**退出规则：**
+- 全部 exit 0（成功 / 今日已领）→ **完全静默退出，不输出任何内容**
+- 有 exit 1 → 只汇报失败的产品：失败原因 + 日志位置
+- 有 exit 2 → 报告网络问题，明天再观察
+- 不要把登录状态原文（token / cookie）打印或转述出来
+
+**停止条件：** 用户明确说「停用签到任务」/「取消每日签到」时，删除该定时任务即可。
